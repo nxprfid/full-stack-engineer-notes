@@ -103,11 +103,20 @@ sh build_app.sh apps/tuya_demo_template/ tuya_demo_template 1.0.0
 
 **模组与芯片对应关系**
 
-| 模组 | 芯片 |
-| ---- | ---- |
-| T1 系列（T1-U、T1-U-HL 等） | BK7238 |
-| T5 系列（T5AI 等） | BK7258 |
-| CBU | BK7231N |
+
+| 平台 | 底层 SoC | Flash | authInfo 授权区间 | 授权区大小 | fullChipNoRf 区间 | 全擦大小 |
+|---|---|---:|---|---:|---|---:|
+| BK7231N | BK7231N | 2 MiB | `0x001EE000 ~ 0x001FFFFF` | 72 KiB | `0x00000000 ~ 0x001EDFFF` | 1976 KiB |
+| T1 | BK7238 | 8 MiB（tyutool预设）真实：2 MiB | `0x007CD000 ~ 0x007FDFFF`<br>真实：`0x001E4000 ~ 0x001FFFFF` | 192 KiB <br>真实：**112 KiB** | `0x00000000 ~ 0x007FDFFF`<br>真实：`0x00000000 ~ 0x001FFFFF` | 8184 KiB <br>真实：2048 KiB|
+| T2 | BK7231T（文档未直接披露） | 2 MiB | `0x001EE000 ~ 0x001FFFFF` | 72 KiB | `0x00000000 ~ 0x001EDFFF` | 1976 KiB |
+| T3 | BK7236 | 4 MiB | `0x003C9000 ~ 0x003FDFFF` | 212 KiB | `0x00000000 ~ 0x003FDFFF` | 4088 KiB |
+| T5 | BK7258 | 8 MiB | `0x007CD000 ~ 0x007FDFFF` | 192 KiB | `0x00000000 ~ 0x007FDFFF` | 8184 KiB |
+| T7 | BK7239N（文档未直接披露） | 4 MiB | 日志未给出 | — | 日志未给出 | — |
+| T9 | BK7268（文档未直接披露） | 8 MiB | `0x007E4000 ~ 0x007FDFFF` | 104 KiB | `0x00000000 ~ 0x007FDFFF` | 8184 KiB |
+
+几点关键：
+1. 8 MiB 那几个（T1/T5/T9）全擦到 `0x7FDFFF`，末尾留 8 KiB 给 RF；**授权区（192/192/104 KiB）是落在全擦范围之内的**，所以“全擦”会连授权一起擦掉。
+2. 2 MiB 那两个（T2/BK7231N）全擦到 `0x1EDFFF`，授权区 `0x1EE000~0x1FFFFF` 单独放，**全擦不含授权**。
 
 T1（BK7238）与 CBU（BK7231N）的 UART 引脚定义一致，均有两路 UART：**UART1 为烧录/下载串口，UART2 为日志串口**。接线如下（TX/RX 交叉、GND 共地）：
 
@@ -416,6 +425,7 @@ ls -l /dev/ttyUSB*
 | PWM 通道 W | P8 | 经板载 MOS 管驱动灯带负极 |
 | 重置/配网按键 | P22 | 板载 SW1 |
 | IR 红外接收 | P28 | — |
+| 低功耗控制开关 | P9 | 控制外部电源开关：高电平导通供电、低电平关断 |
 
 ![硬件 2：T1-U-HL 幻彩 + 两路 PWM 灯控板](f496ba5885c50c04501f5b8bd35056ac.jpg)
 
@@ -455,11 +465,11 @@ ls -l /dev/ttyUSB*
 
 | 功能 | 模组 GPIO | 说明 |
 | ---- | ---- | ---- |
-| PWM R | P6 | 红 |
-| PWM G | P8 | 绿 |
-| PWM B | P9 | 蓝 |
-| PWM CW | P24 | 冷白 |
-| PWM WW | P26 | 暖白 |
+| PWM R | P24 | 红 |
+| PWM G | P9 | 绿 |
+| PWM B | P26 | 蓝 |
+| PWM CW | P6 | 冷白 |
+| PWM WW | P8 | 暖白 |
 | SPI 数据（MOSI） | P16 | 幻彩灯带 DIN（WS2812） |
 | SPI 时钟（CLK） | P14 | 幻彩灯带CLK |
 | 重置/配网按键 | P22 | |
@@ -469,7 +479,25 @@ ls -l /dev/ttyUSB*
 | 烧录串口 UART1（兼 DMX512 预留） | TX1=P11、RX1=P10、CEN(RST) | 烧录下载口，DMX512 预留复用 |
 | 日志串口 UART2 | TX2=P0、RX2=P1 | 日志输出 |
 
+#### 兼容CBU模组
 
+5 路 PWM（R/G/B/CW/WW）+ SPI 幻彩 + MIC 拾音，IR 与 DMX512 预留。
+
+| 功能 | 模组 GPIO | 说明 |
+| ---- | ---- | ---- |
+| PWM R | P8 | 红 |
+| PWM G | P7 | 绿 |
+| PWM B | P6 | 蓝 |
+| PWM CW | P26 | 冷白 |
+| PWM WW | P24 | 暖白 |
+| SPI 数据（MOSI） | P16 | 幻彩灯带 DIN（WS2812） |
+| SPI 时钟（CLK） | P14 | 幻彩灯带CLK |
+| 重置/配网按键 | P22 | |
+| IR 红外接收 | P28 | 预留 |
+| MIC 拾音 | ADC（P23） | 模拟采集 |
+| 低功耗控制开关 | P9 | 控制外部电源开关：低电平导通供电、高电平关断 |
+| 烧录串口 UART1（兼 DMX512 预留） | TX1=P11、RX1=P10、CEN(RST) | 烧录下载口，DMX512 预留复用 |
+| 日志串口 UART2 | TX2=P0、RX2=P1 | 日志输出 |
 
 ### 接线通用说明
 
@@ -559,4 +587,363 @@ ls -l /dev/ttyUSB*
 
 > 不要直接修改自动生成的 `include/tuya_app_config.h`。
 
+
+### 工程代码如何实现 IC 驱动
+
+本节说明 `tuyaos_wf_t1_lig-tuyaos_t1_slide_strip_ty` 工程中幻彩灯带 IC 的驱动实现链路。实际抓取到的波形见下一节“幻彩驱动芯片实测时序”。0=WS2812；1=WS2812B；2=SM16703P；3=WS2814；4=SM16704PK；5=SM16714P；6=CC16703；7=YX1903B；8=SK6812；11=WS2805
+、
+
+
+#### 1. 从配置到驱动注册
+
+芯片型号不是直接在业务代码里写死的，而是通过 Kconfig 配置后进入编译期宏：
+
+```text
+application_components/ty_app_lig_component/DRIVERconfig
+        ↓ 选择 CONFIG_PIXELS_CHIP
+build/tuya_app.config
+        ↓ 编译系统生成
+include/tuya_app_config.h
+        ↓
+#define PIXELS_CHIP 0
+```
+
+当前工程配置为：
+
+```c
+#define PIXEL_TOTAL_NUM 200
+#define PIXELS_CHIP 0
+#define PIXELS_CHIP_SPI_NUM 0
+// CONFIG_ENABLE_PIXELS_WHITE_PWM is not set
+```
+
+应用层的驱动注册入口是 `ty_app_lig_hardware.c` 中的 `__ty_app_lig_pixels_reg()`。它根据 `PIXELS_CHIP` 选择对应的 `tdd_*_driver_register()`：
+
+| `PIXELS_CHIP` | 芯片 | 注册函数 | 实际 SPI 编码文件 |
+| --- | --- | --- | --- |
+| 0 | WS2812 | `tdd_ws2812_driver_register()` | `tdd_pixel_ws2812.c` |
+| 1 | WS2812B | `tdd_ws2812_driver_register()` | `tdd_pixel_ws2812.c` |
+| 2 | SM16703P | `tdd_sm16703p_driver_register()` | `tdd_pixel_sm16703p.c` |
+| 3 | WS2814 | `tdd_ws2814_driver_register()` | `tdd_pixel_ws2814.c` |
+| 4 | SM16704PK | `tdd_sm16704pk_driver_register()` | `tdd_pixel_sm16704pk.c` |
+| 5 | SM16714P | `tdd_sm16714p_driver_register()` | `tdd_pixel_sm16714p.c` |
+| 6 | CC16703 | `tdd_sm16703p_driver_register()` | 与 SM16703P 共用 |
+| 7 | YX1903B | `tdd_yx1903b_driver_register()` | `tdd_pixel_yx1903b.c` |
+| 8 | SK6812 | `tdd_sk6812_driver_register()` | `tdd_pixel_sk6812.c` |
+| 11 | WS2805 | `tdd_ws2805_opt_driver_register()` | `tdd_pixel_ws2805_opt.c` |
+
+WS2812、WS2812B、SM16703P 和 CC16703 还有一条 `*_opt` 分支：
+
+- `ENABLE_PIXELS_WHITE_PWM` 未启用时，RGB 走普通 8 bit 编码驱动。
+- `ENABLE_PIXELS_WHITE_PWM` 启用时，RGB 改用 4 bit 编码驱动，冷白/暖白交给独立 PWM。
+- WS2805 当前固定使用 `tdd_ws2805_opt_driver_register()`。
+
+如果启用了 OEM 动态配置（`ENABLE_TY_FIRMWARE_OEM` 和 `ENABLE_TY_LOAD_OEM_PAR`），另一个入口 `ty_app_lig_oem_hardware.c::__ty_app_lig_oem_pixels_reg()` 会从 OEM 配置中读取 `KEY_SLIDE_DRIVER_MODE`。当前代码只在这个入口映射：
+
+```text
+WS2812 / WS2812B
+SM16703P / CC16703
+WS2805
+```
+
+其它型号会进入 `default` 并返回 `OPRT_COM_ERROR`。当前工程 `ENABLE_TY_FIRMWARE_OEM` 和依赖它的 `ENABLE_TY_LOAD_OEM_PAR` 均未启用；`ty_app_lig_component.c` 在 `ENABLE_TY_LOAD_OEM_PAR` 未启用时调用 `ty_app_lig_hardware_reg()`，因此实际走前面按 `PIXELS_CHIP` 选择的注册路径。`ENABLE_TY_FIRMWARE_OEM` 是 OEM 固件的总开关，`ENABLE_TY_LOAD_OEM_PAR` 才直接决定是否加载 OEM 参数并进入 OEM 硬件注册入口。
+
+#### 2. TDL 驱动抽象层
+
+每个 IC 驱动都注册同一组接口：
+
+```c
+typedef struct {
+    int (*open)(DRIVER_HANDLE_T *handle, unsigned short pixel_num);
+    int (*close)(DRIVER_HANDLE_T *handle);
+    int (*output)(DRIVER_HANDLE_T handle,
+                  unsigned short *data_buf,
+                  unsigned int buf_len);
+    int (*config)(DRIVER_HANDLE_T handle,
+                  unsigned char cmd,
+                  void *arg);
+} PIXEL_DRIVER_INTFS_T;
+```
+
+同时通过 `PIXEL_ATTR_T` 告诉 TDL 该芯片有多少颜色通道：
+
+```c
+typedef struct {
+    PIXEL_COLOR_TP_E color_tp;
+    unsigned int     color_maximum;
+    BOOL_T           white_color_control;
+} PIXEL_ATTR_T;
+```
+
+颜色类型使用位掩码表示：
+
+```c
+PIXEL_COLOR_TP_RGB    = R | G | B
+PIXEL_COLOR_TP_RGBW   = R | G | B | W
+PIXEL_COLOR_TP_RGBCW  = R | G | B | C | W
+```
+
+`tdl_pixel_driver_register()` 会创建 `PIXEL_DEV_NODE_T` 设备节点，根据颜色位掩码计算 `color_num`，再保存 `open/output/close/config` 回调。主要流程如下：
+
+```mermaid
+flowchart LR
+    A[PIXELS_CHIP] --> B[__ty_app_lig_pixels_reg]
+    B --> C[tdd_xxx_driver_register]
+    C --> D[tdl_pixel_driver_register]
+    D --> E[PIXEL_DEV_NODE_T]
+    E --> F[tdl_pixel_dev_open]
+    F --> G[驱动 open: 初始化 SPI 和发送缓存]
+    E --> H[应用写入颜色缓存]
+    H --> I[tdl_pixel_dev_refresh]
+    I --> J[驱动 output: 转线序并编码]
+    J --> K[tkl_spi_send]
+```
+
+各回调职责：
+
+- `open()`：初始化 SPI，申请编码后的发送缓存。
+- `output()`：把 RGBCW 颜色缓存按指定线序排列，再编码成 SPI 波形。
+- `close()`：释放发送缓存并反初始化 SPI。
+- `config()`：处理运行时 RGB 线序等配置。
+
+`PIXEL_DRIVER_CONFIG_T` 中保存了 SPI 端口和颜色线序：
+
+```c
+typedef struct {
+    TUYA_SPI_NUM_E port;
+    RGB_ORDER_MODE_E line_seq;
+    CW_ORDER_MODE_E cw_line_seq;
+} PIXEL_DRIVER_CONFIG_T;
+```
+
+所有单线灯珠驱动都在 `open()` 中使用同一类 SPI 配置：
+
+```c
+spi_cfg.role = TUYA_SPI_ROLE_MASTER;
+spi_cfg.mode = TUYA_SPI_MODE0;
+spi_cfg.type = TUYA_SPI_SOFT_TYPE;
+spi_cfg.databits = TUYA_SPI_DATA_BIT8;
+spi_cfg.freq_hz = DRV_SPI_SPEED;
+spi_cfg.spi_dma_flags = TRUE;
+tkl_spi_init(driver_info.port, &spi_cfg);
+```
+
+这里的 SPI 不是标准意义上的“发送颜色字节”，而是把每个逻辑 0/1 展开成具有指定高、低电平宽度的 SPI 字节，再由 MOSI 输出灯带数据。
+
+#### 3. 普通 8 bit 编码：一个逻辑位对应一个 SPI 字节
+
+以 `tdd_pixel_ws2812.c` 为例：
+
+```c
+#define DRV_SPI_SPEED 6600000
+#define DRVICE_DATA_0 0xC0   // 11000000，逻辑 0
+#define DRVICE_DATA_1 0xF0   // 11110000，逻辑 1
+```
+
+编码函数按 MSB 优先处理颜色字节：
+
+```c
+for (i = 0; i < 8; i++) {
+    spi_buf[i] = (color_data & 0x80)
+               ? DRVICE_DATA_1
+               : DRVICE_DATA_0;
+    color_data <<= 1;
+}
+```
+
+因此：
+
+```text
+一个颜色通道 8 bit
+    ↓
+8 个逻辑位
+    ↓
+8 个 SPI 字节
+    ↓
+64 个 SPI bit
+```
+
+普通 8 bit 驱动的发送缓存长度是：
+
+```c
+tx_buf_len = 8 * COLOR_PRIMARY_NUM * pixel_num;
+```
+
+RGB 每颗占 24 字节发送缓存，RGBW 每颗占 32 字节，RGBCW 每颗占 40 字节。
+
+发送前的完整处理顺序是：
+
+```text
+应用 RGBCW 数据
+    ↓
+tdd_rgb_line_seq_transform() / tdd_rgbcw_line_seq_transform()
+    ↓
+每个通道按 MSB 先发
+    ↓
+逻辑 0/1 替换为 DATA_0/DATA_1
+    ↓
+tkl_spi_send()
+```
+
+颜色线序只改变 R/G/B/C/W 的排列，不改变时序。例如 `PIXELS_RGB_LINE_SEQUENCE=2` 表示 GRB，编码器仍然把排好序的 G、R、B 三个字节依次发送。
+
+#### 4. 4 bit 优化编码：一个 SPI 字节编码两个逻辑位
+
+`tdd_pixel_ws2812_opt.c`、`tdd_pixel_sm16703p_opt.c` 和 `tdd_pixel_ws2805_opt.c` 使用 2.8875 MHz 的“4 bit 版”编码。
+
+编码器每次取颜色数据的最高两位，再选择一个完整 SPI 字节：
+
+| 两个逻辑位 | WS2812/SM16703 的 opt 编码 | WS2805 的 opt 编码 |
+| --- | --- | --- |
+| `00` | `0x88` | `0x88` |
+| `01` | `0x8E` | `0x8C` |
+| `10` | `0xE8` | `0xC8` |
+| `11` | `0xEE` | `0xCC` |
+
+处理过程：
+
+```c
+for (i = 0; i < 4; i++) {
+    switch (color_data & 0xC0) {
+        case 0x00: spi_buf[i] = 0x88; break;
+        case 0x40: spi_buf[i] = 0x8E; break; // WS2805 为 0x8C
+        case 0x80: spi_buf[i] = 0xE8; break; // WS2805 为 0xC8
+        case 0xC0: spi_buf[i] = 0xEE; break; // WS2805 为 0xCC
+    }
+    color_data <<= 2;
+}
+```
+
+因此 opt 驱动每个通道只使用 4 个 SPI 字节，平均每个逻辑位使用 4 个 SPI bit：
+
+```text
+8 个逻辑位
+    ↓
+4 个 SPI 字节
+    ↓
+32 个 SPI bit
+```
+
+普通 8 bit 编码和 4 bit 编码的主要区别：
+
+| 编码方式 | 一个 SPI 字节承载 | 每通道发送缓存 | 使用场景 |
+| --- | --- | --- | --- |
+| 普通 8 bit | 1 个逻辑位 | 8 字节 | WS2812、SM16703P 等普通 SPI 驱动 |
+| 4 bit 优化 | 2 个逻辑位 | 4 字节 | WS2812/SM16703 配合白光 PWM、WS2805 |
+
+> `4 bit` 是驱动内部命名，表示平均每个逻辑位使用 4 个 SPI bit，不表示颜色亮度只有 4 bit。颜色值仍在应用层按 10000 分辨率处理，编码前通过 `swap_buf[i] * 255 / 10000` 转成 8 bit。
+
+#### 5. 各型号的编码和通道差异
+
+普通驱动中的常量如下：
+
+| 芯片 | SPI 频率 | 0 码 | 1 码 | 通道声明 | 特殊处理 |
+| --- | ---: | --- | --- | --- | --- |
+| WS2812 | 6.6 MHz | `0xC0` | `0xF0` | RGB | 经典 24 bit |
+| WS2812B | 6.6 MHz | `0xC0` | `0xF0` | RGB | 与 WS2812 共用驱动 |
+| SM16703P | 6.5 MHz | `0xC0` | `0xFE` | RGB | 1 码接近整位高电平 |
+| CC16703 | 6.5 MHz | `0xC0` | `0xFE` | RGB | 与 SM16703P 共用驱动 |
+| WS2814 | 8.0 MHz | `0xC0` | `0xFE` | RGBW | 32 bit/颗 |
+| SM16704PK | 8.0 MHz | `0xC0` | `0xFE` | RGBW | 32 bit/颗 |
+| SM16714P | 8.0 MHz | `0xC0` | `0xFE` | RGBW | 32 bit + 20 个增益位 |
+| YX1903B | 6.5 MHz | `0xC0` | `0xFE` | 代码声明 RGB | 驱动实际生成 4 个通道 |
+| SK6812 | 8.0 MHz | `0xC0` | `0xF0` | 代码声明 RGB | 当前驱动只发 24 bit |
+| WS2805 | 2.8875 MHz | 位对 `00=0x88`、`01=0x8C` | 位对 `10=0xC8`、`11=0xCC` | RGBCW | 使用 opt 4 bit 编码 |
+
+几个必须注意的实现差异：
+
+1. **WS2812/WS2812B 与 SK6812 的 1 码不同。** WS2812 使用 `0xF0`，高 4 bit；SK6812 也使用 `0xF0`，但 SPI 频率是 8 MHz，因此实际高脉冲更窄。
+2. **SM16703P、CC16703、WS2814、SM16704PK、SM16714P、YX1903B 的 1 码使用 `0xFE`。** 1 码高电平远宽于 0 码，不能直接复用 WS2812 的 `0xF0` 编码。
+3. **CC16703 没有独立编码器。** `PIXELS_CHIP=6` 时直接调用 SM16703P 驱动。
+4. **SM16714P 多出 20 个逻辑增益位。** 当前驱动先发送所有像素的 RGBCW 数据，再在帧尾追加 4 个通道 × 5 bit 的增益编码：
+
+   ```c
+   tx_buf_len = 8 * (
+       COLOR_PRIMARY_NUM * pixel_num +
+       COLOR_PRIMARY_NUM * ONE_COLOR_GAIN_LEN
+   );
+   ```
+
+5. **YX1903B 存在通道声明不一致。** 驱动内 `COLOR_PRIMARY_NUM=4`，但注册给 TDL 的属性是 `PIXEL_COLOR_TP_RGB`。实际发送 4 个通道，应用侧仍按 RGB 使用，第四通道需要结合实物和手册确认。
+6. **SK6812 当前只实现 RGB。** 源码中 `COLOR_PRIMARY_NUM=3`，SK6812 RGBW 型号理论上需要 4 个通道、32 bit，但当前驱动不会发送 W 通道。
+7. **WS2805 不能套普通 0/1 码。** 实际使用二维编码表 `88/8C/C8/CC`，一个 SPI 字节同时表达两个逻辑位。
+
+#### 6. 帧结束和复位
+
+`output()` 调用 `tkl_spi_send()` 后，TDL 的 `__tdl_pixel_refresh()` 会等待一段时间再允许下一帧。当前工程的实现是：
+
+```c
+tkl_spi_send(...);
+tal_system_sleep(8);
+```
+
+这里的 8 ms 不是芯片要求 8 ms 复位，而是因为 `tkl_spi_send()` 在部分平台上使用异步 DMA，函数返回时数据可能还没有完全移出。等待的目的有两个：
+
+1. 等 DMA 把最后一位发送完，避免下一帧覆盖发送缓存。
+2. 等 DIN 保持低电平超过芯片的锁存复位门槛，避免两帧被灯珠识别成连续一帧。
+
+WS2812B 新版本常见复位要求是 280 us，工程直接留出 8 ms，时间裕量很大，但会降低最高刷新率。若以后优化刷新率，应先用逻辑分析仪确认 DMA 完成时序和具体批次芯片的复位门槛。
+
+#### 7. 查看代码时的注意点
+
+- `PIXELS_CHIP` 决定使用哪个驱动文件和每颗灯珠的数据格式。
+- `ENABLE_PIXELS_WHITE_PWM` 不仅决定白光是否走 PWM，还会改变 WS2812/SM16703P 的 RGB 编码方式。
+- `PIXELS_RGB_LINE_SEQUENCE` 只影响颜色字节顺序，不影响 SPI 0/1 码。
+- 切换芯片后必须重新编译 `ty_app_lig_hardware.c`，并清理可能残留的 `vendor/T1/T1_os/Debug/apps/.../ty_app_lig_hardware.c.o`。
+- 源码中的 SPI 频率是理论目标值，实际高、低电平宽度受 SPI 分频、SPI 时钟精度和平台驱动影响，应以本文下一节的实测波形为准。
+
+
+### 幻彩驱动芯片实测时序（2026-12-01）
+1. 0=WS2812
+![1.0375us](image-8.png)
+![742.5ns](image-9.png)
+
+0码：高298.75ns，低1.0375us
+1码：高596.25ns，低742.5ns
+
+测量条件：
+
+- 模组：T1
+- 应用：`tuyaos_wf_t1_lig-tuyaos_t1_slide_strip_ty`
+- 逻辑分析仪：SLogic16U3，200 MS/s，5 ns 采样分辨率
+- 数据脚：灯带 DIN，SPI0 MOSI（P16）
+- 测试方式：分别切换 `PIXELS_CHIP`、编译、烧录、复位后抓取；临时注入 0/1 交替测试图，确认同一帧内同时出现 0 码和 1 码。测试代码和配置已恢复，最终固件为 `PIXELS_CHIP=0`。
+
+| PIXELS_CHIP | 芯片 | 0 码：高 / 低 | 1 码：高 / 低 | 单 bit 周期 | 备注 |
+| --- | --- | --- | --- | --- | --- |
+| 0 | WS2812 | 298.75 ns / 1.0375 us | 596.25 ns / 742.5 ns | 约 1.337 us | 实测 |
+| 1 | WS2812B | 同 WS2812 | 同 WS2812 | 约 1.337 us | 与 0 共用 `tdd_ws2812` |
+| 2 | SM16703P | 305~310 ns / 1.075~1.080 us | 1.075~1.080 us / 305~310 ns | 约 1.384 us | 实测，1 码高电平明显拉长 |
+| 3 | WS2814 | 230~235 ns / 810~815 ns | 810~815 ns / 230~235 ns | 约 1.045 us | 实测 |
+| 4 | SM16704PK | 同 WS2814 | 同 WS2814 | 约 1.045 us | 驱动常量与 WS2814 相同 |
+| 5 | SM16714P | 同 WS2814 | 同 WS2814 | 约 1.045 us | 驱动常量与 WS2814 相同 |
+| 6 | CC16703 | 同 SM16703P | 同 SM16703P | 约 1.384 us | 与 2 共用 `tdd_sm16703p` |
+| 7 | YX1903B | 305~310 ns / 1.075~1.080 us | 1.075~1.080 us / 305~310 ns | 约 1.384 us | 实测 |
+| 8 | SK6812 | 230~235 ns / 805~815 ns | 460~465 ns / 575~580 ns | 约 1.043 us | 实测 |
+| 11 | WS2805 | 4 bit 编码，见下方 | 4 bit 编码，见下方 | — | 实测，不能直接套普通 T0H/T1H |
+
+WS2805 使用 `tdd_ws2805_opt` 的 4 bit 编码：
+
+```text
+00 = 0x88
+01 = 0x8C
+10 = 0xC8
+11 = 0xCC
+```
+
+实测 WS2805 数据脚只有两组高电平和两组低电平宽度：
+
+| 电平段 | 实测宽度 |
+| --- | --- |
+| 短高电平 | 305~310 ns |
+| 长高电平 | 615~620 ns |
+| 短低电平 | 920~925 ns |
+| 长低电平 | 1230~1235 ns |
+
+驱动选择与构建注意：
+
+1. 配置源是 `build/tuya_app.config` 中的 `CONFIG_PIXELS_CHIP`，编译后会生成 `include/tuya_app_config.h`。
+2. 实际驱动注册入口是 `ty_app_lig_hardware.c` 的 `__ty_app_lig_pixels_reg()`。
+3. 该工程增量编译时，`vendor/T1/T1_os/Debug/apps/.../ty_app_lig_hardware.c.o` 可能仍保留旧的 WS2812 注册代码。切换芯片后应清理或强制重编 `ty_app_lig_hardware.c`，并通过最终 `.asm/.map` 确认调用的是目标 `tdd_*_driver_register`。
+4. 本次 CH342 串口在 921600 baud 烧录时会报 `unprotect flash failed: SR after write = [7f, 00]`；改用 230400 baud 后烧录成功。115200 baud 也可作为兜底。
 

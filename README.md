@@ -29,6 +29,7 @@
 # IoT_note
 学习一些物联网通信，平台以及协议的笔记。  
 - [BLE](IoT_note/BLE/BLE.md)
+- [WiFi](IoT_note/WiFi/WiFi.md)
 - [DMX512](IoT_note/DMX512/DMX512.md)  
 - [Edge AI](IoT_note/Edge%20AI/MicroPython.md)  
 - [ESP-IDF](IoT_note/ESP-IDF/%E4%BB%A3%E7%A0%81.md)  

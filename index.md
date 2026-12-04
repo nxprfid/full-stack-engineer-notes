@@ -21,7 +21,7 @@ features:
     details: 覆盖 STM32、GD32、PY32、PHY6252、杰理 AC6951C、Beken、WISE WS8100 等 7 个系列 MCU，从寄存器、外设到 SDK 的完整实战笔记。
     link: /Chips/STM32_note/keysking
   - title: 📡 无线与物联网协议
-    details: BLE、BLE Mesh、Matter、星闪 NearLink、DMX512、EtherCAT、MQTT 等协议实战，涵盖广播、组网、OTA 与低功耗设计。
+    details: Wi-Fi、BLE、BLE Mesh、Matter、星闪 NearLink、DMX512、EtherCAT、MQTT 等协议实战，涵盖广播、组网、配网、OTA 与低功耗设计。
     link: /IoT_note/BLE/BLE
   - title: ⚙️ 实时操作系统
     details: FreeRTOS、RT-Thread、uCOS-III、lwIP 等 RTOS 笔记，任务调度、信号量、消息队列与网络协议栈应用。
@@ -56,7 +56,7 @@ features:
 - **开发语言**：C/C++、Python、Lua、MicroPython
 - **开发环境**：Keil、STM32CubeMX/CubeIDE、ESP-IDF、Arduino、VS Code
 - **操作系统**：FreeRTOS、RT-Thread、uCOS-III、嵌入式 Linux（内核/驱动/设备树）
-- **无线协议**：BLE、BLE Mesh、Matter、星闪 NearLink、2.4G 私有协议
+- **无线协议**：Wi-Fi、BLE、BLE Mesh、Matter、星闪 NearLink、2.4G 私有协议
 - **有线与外设**：DMX512、EtherCAT、UART、I2C、SPI、PWM、WS2812/SK6812
 - **云与平台**：MQTT、Home Assistant、Node-RED、Jetson Edge AI
 
