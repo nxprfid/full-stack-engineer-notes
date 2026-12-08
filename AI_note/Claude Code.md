@@ -213,6 +213,16 @@ Excel
 context7
 [乐鑫 MCP 服务器](https://mcp.espressif.com/)
 
+把这个远程 MCP 服务器接入当前项目配置：
+名称 Ai-Thinker_wiki
+类型 streamable HTTPURL https://mcp.wiki.ai-thinker.com/mcp
+请求头 Authorization: Bearer 89d2169ca5a9652e840a94eebef5150efcd725138f11af073e909fa5f63da81a
+接好后先做一次 initialize → notifications/initialized → tools/list，
+确认能看到下列工具（vault_list / vault_read / vault_write / search_simple / tag_list …），
+再调用 vault_list 读一次根目录证明可用
+最后把配置写进配置文件并告诉我改了什么。
+
+
 ### 智能体
 
 智能体提示词：定义它的角色定位，行为风格，以及可以使用的工具。
@@ -311,6 +321,10 @@ Hook = 钩子：在指定事件触发后，自动执行一段自定义脚本 / �
 
 “我在COM口/IP地址连接了一个XX仪器，我希望你将来调用它做这些测试：XXXX、XXXX…。编程手册我已经找到了放在C:\xxxx。帮我试一下能否调用、保存成skill以便将来使用。”
 视情况还可以加：“你可以参考这些开源项目：xxxx”、“我倾向于用pyvisa”、“编程手册帮我转成markdown和skill放在一起”、“尽量不改系统/装软件，如果必须装请经过我同意”。
+
+后台开始抓设备串口日志，跑起来后告诉我有没有 ERROR。
+进入开发闭环：构建 → 烧录 → 监控日志，分析报错并迭代修复。
+检查一下代码格式是否合规。
 
 ### 读懂你的硬件原理图
 

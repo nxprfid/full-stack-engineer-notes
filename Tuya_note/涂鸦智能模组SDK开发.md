@@ -211,6 +211,18 @@ T1（BK7238）与 CBU（BK7231N）的 UART 引脚定义一致，均有两路 UAR
 
 TuyaOpen 是涂鸦的开源跨平台开发框架，支持多芯片/硬件快速构建联网 AI 设备。主仓库：<https://github.com/tuya/TuyaOpen>。
 
+欢迎加入 TuyaOpen 开发者社区
+
+新发布 TuyaOpen Core：https://github.com/tuya/TuyaOpen-Core
+TuyaOpen：https://tuyaopen.ai
+GitHub：https://github.com/tuya/TuyaOpen
+Discord：https://discord.com/invite/yPPShSTttG
+开发者论坛：https://forum-tuyaopen.discourse.group
+
+Tuya MiniApp IDE
+使用指南：https://developer.tuya.com/cn/miniapp/devtools/tools
+下载地址：https://developer.tuya.com/cn/miniapp/devtools/tools/download
+
 ### TuyaOpen x ESP32
 
 在 ESP32 开发板上构建、烧录并运行第一个 TuyaOpen 应用。  
@@ -441,6 +453,7 @@ ls -l /dev/ttyUSB*
 | 重置/配网按键 | P22 | 板载 SW1 |
 | IR 红外接收 | P28 | — |
 | MIC 拾音 | ADC | 模拟采集 |
+| 低功耗控制开关 | P9 | 控制外部电源开关：高电平导通供电、低电平关断 |
 
 ![硬件 3：T1-U-HL 幻彩 + 两路 PWM + MIC 灯控板](0f9b3c87dd523b28c122252bc465bcf9.jpg)
 
@@ -514,7 +527,7 @@ ls -l /dev/ttyUSB*
 
 | 分类 | 当前定义 |
 | ---- | ---- |
-| 产品类型 | 幻彩灯带（`slide_strip_light` ） |
+| 产品类型 | 幻彩灯带（`slide_strip_light`） |
 | 产品 PID | `usb1rqk5gncv3oth` |
 | 设备形态 | 单 SoC，无外部 MCU |
 | Wi-Fi 配网 | 仅 AP 配网（`TY_WIFI_START_MODE=0`） |
@@ -534,7 +547,6 @@ ls -l /dev/ttyUSB*
 | RGB 线序 | `PIXELS_RGB_LINE_SEQUENCE` | 2 = GRB |
 | CW 线序 | `PIXELS_CW_LINE_SEQUENCE` | 0 = CW |
 | 总电源控制脚 | `LIGHT_CTRL_PIN` / `LIGHT_CTRL_PIN_LEVEL` | GPIO9 / 低电平开启 |
-
 
 ### 灯光核心与默认参数
 
@@ -566,11 +578,11 @@ ls -l /dev/ttyUSB*
 
 | 模块 | 状态 | 关键配置 |
 | ---- | ---- | ---- |
-| 音乐律动 | 启用 | 在线 DP27、本地麦克风 DP52；ADC0，`LIGHT_ADC_PIN=23`，量程 2400mV，有效阈值 4%~12%，产测 33% |
+| 音乐律动 | 启用 | 在线 DP27、本地麦克风 DP52；ADC0，`LIGHT_ADC_PIN=23`，量程 2400 mV，有效阈值 4%~12%，产测 33% |
 | 本地场景 | 启用 | DP51，段数 1，启用本地场景库，速度倍率 1（1-10），不支持白光 |
 | 涂抹 | 启用 | DP61，最大 20 段，单步亮度 20%；直接彩光控制 DP24/28/195；直接白光关闭；RGB+C+W 五路涂抹关闭（按 RGB 处理） |
-| 灯带裁剪 | 启用 | `ENABLE_LIGHT_CLIP=y`，默认长度 200cm；总灯珠 DP47、长度 DP46、裁剪 DP53 |
-| BLE | 启用 | 总开关/数据处理/遥控器开启，扫描 60s；BLE 广播、免打扰配网关闭 |
+| 灯带裁剪 | 启用 | `ENABLE_LIGHT_CLIP=y`，默认长度 200 cm；总灯珠 DP47、长度 DP46、裁剪 DP53 |
+| BLE | 启用 | 总开关/数据处理/遥控器开启，扫描 60 s；BLE 广播、免打扰配网关闭 |
 | 定时 | 部分 | 倒计时 DP26、助眠 DP31、唤醒 DP32 启用；生物节律/随机/循环关闭 |
 | 组播 | 启用 | `ENABLE_LIGHT_MCAST=y`，开关状态 DP196 |
 
@@ -881,8 +893,6 @@ tal_system_sleep(8);
 
 1. 等 DMA 把最后一位发送完，避免下一帧覆盖发送缓存。
 2. 等 DIN 保持低电平超过芯片的锁存复位门槛，避免两帧被灯珠识别成连续一帧。
-
-WS2812B 新版本常见复位要求是 280 us，工程直接留出 8 ms，时间裕量很大，但会降低最高刷新率。若以后优化刷新率，应先用逻辑分析仪确认 DMA 完成时序和具体批次芯片的复位门槛。
 
 #### 7. 查看代码时的注意点
 
