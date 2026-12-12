@@ -337,3 +337,5 @@ Hook = 钩子：在指定事件触发后，自动执行一段自定义脚本 / �
 [easyeda-eprj3-skill](https://github.com/easyeda/easyeda-eprj3-skill)
 
 [命令行客户端 CLI](https://prodocs.lceda.cn/cn/api/guide/cli.html)
+
+[词元造物-硬件产品开发工作台](https://hellozhi.com/)

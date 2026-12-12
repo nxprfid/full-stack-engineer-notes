@@ -425,6 +425,7 @@ ls -l /dev/ttyUSB*
 | 重置/配网按键 | P14 | — |
 
 ![硬件 1：T1-U-HL 五路 PWM 灯控板](285d4924c960ff0f4d1349af2f19d875.jpg)
+![alt text](IMG_1221.jpg)
 
 > 外部灯带线序 R G B WW CW 依次焊在板载丝印 G R B C W 上：即灯带的 R 线实际由固件 G 通道（P8）驱动，WW 线由 C 通道（P24）驱动，以此类推。
 
@@ -440,8 +441,7 @@ ls -l /dev/ttyUSB*
 | 低功耗控制开关 | P9 | 控制外部电源开关：高电平导通供电、低电平关断 |
 
 ![硬件 2：T1-U-HL 幻彩 + 两路 PWM 灯控板](f496ba5885c50c04501f5b8bd35056ac.jpg)
-
-> 板载电源丝印 DC5-24V：灯带公共正极接电源+，各通道负极经 MOS 管（Q1~Q3）回模组 GPIO；幻彩灯带需与板子共地。
+![alt text](IMG_1220.jpg)
 
 ### 硬件 3：T1-U-HL 驱动 1 路幻彩 + 2 路 PWM 灯带（带 MIC）
 
@@ -469,6 +469,7 @@ ls -l /dev/ttyUSB*
 | 重置/配网按键 | P14 | — |
 
 ![硬件 4：CBU 五路 PWM 灯控板](f81b7767d1e7c22f116ce2a7a89817cb.jpg)
+![alt text](IMG_1229.jpg)
 
 > **存疑点**：C 通道实测为 P9，理论应为 P24，以实测为准并留待复核。外部灯带线序与丝印的对应关系同硬件 1（R G B WW CW ↔ G R B C W）。
 
@@ -492,6 +493,7 @@ ls -l /dev/ttyUSB*
 | 烧录串口 UART1（兼 DMX512 预留） | TX1=P11、RX1=P10、CEN(RST) | 烧录下载口，DMX512 预留复用 |
 | 日志串口 UART2 | TX2=P0、RX2=P1 | 日志输出 |
 
+![alt text](cbdc3ab9c18c6f6464196f91aafa1418.png)
 #### 兼容CBU模组
 
 5 路 PWM（R/G/B/CW/WW）+ SPI 幻彩 + MIC 拾音，IR 与 DMX512 预留。
