@@ -193,7 +193,7 @@ Skills 是基于高标准的重复工作沉淀的可复用技能包，可以持�
   - 工作流程自动化
 
 > 示例：`https://github.com/vercel-labs/skills` 帮我下载 find-skills
-
+![alt text](image-3.png)
 ### 使用场景
 
 1. **代码开发**：代码生成、调试、重构
